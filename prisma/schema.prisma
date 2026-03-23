@@ -1,0 +1,173 @@
+// Church of Christ Database Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// User and Authentication Models
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  role          String    @default("MEMBER") // ADMIN, PASTOR, ELDER, MEMBER, VISITOR
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts       Account[]
+  sessions       Session[]
+  prayerRequests PrayerRequest[]
+  eventRsvps     EventRsvp[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// Event Management
+model Event {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  location    String
+  startDate   DateTime
+  endDate     DateTime
+  category    String   // WORSHIP, BIBLE_STUDY, FELLOWSHIP, OUTREACH, YOUTH, WOMENS_MINISTRY, MENS_MINISTRY, SPECIAL_EVENT, HOLIDAY, OTHER
+  imageUrl    String?
+  isRecurring Boolean  @default(false)
+  maxCapacity Int?
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rsvps EventRsvp[]
+}
+
+model EventRsvp {
+  id         String   @id @default(cuid())
+  eventId    String
+  userId     String?
+  guestName  String?
+  guestEmail String?
+  attending  String   @default("ATTENDING") // ATTENDING, NOT_ATTENDING, MAYBE
+  guests     Int      @default(0)
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// Sermon Management
+model Sermon {
+  id           String   @id @default(cuid())
+  title        String
+  speaker      String
+  description  String?
+  date         DateTime
+  series       String?
+  scripture    String?
+  videoUrl     String?
+  audioUrl     String?
+  pdfUrl       String?
+  docxUrl      String?
+  thumbnailUrl String?
+  duration     Int? // Duration in seconds
+  views        Int      @default(0)
+  tags         String? // Comma-separated tags
+  isPublished  Boolean  @default(true)
+  isFeatured   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// Prayer Requests
+model PrayerRequest {
+  id          String   @id @default(cuid())
+  userId      String?
+  name        String
+  email       String?
+  phone       String?
+  subject     String
+  request     String
+  isAnonymous Boolean  @default(false)
+  isPrivate   Boolean  @default(false)
+  status      String   @default("PENDING") // PENDING, APPROVED, PRAYED, ARCHIVED
+  adminNotes  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// Church Leadership
+model LeadershipMember {
+  id        String   @id @default(cuid())
+  name      String
+  title     String
+  bio       String?
+  imageUrl  String?
+  email     String?
+  phone     String?
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Contact Submissions
+model ContactSubmission {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// Site Settings
+model SiteSetting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+}

@@ -1,0 +1,4 @@
+{
+  "/(public)/page": "app/(public)/page.js",
+  "/api/trpc/[trpc]/route": "app/api/trpc/[trpc]/route.js"
+}
